@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Daily Logs Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background: #f5f6fa; }
+        h1, h2 { color: #2f3640; }
+        .card { background: white; padding: 20px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background: #273c75; color: white; }
+        .allow { color: green; font-weight: bold; }
+        .deny { color: red; font-weight: bold; }
+        .btn { text-decoration: none; color: white; background: #273c75; padding: 10px 14px; border-radius: 6px; display: inline-block; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<h1>Daily Firewall Logs Report</h1>
+<a class="btn" href="/">Back to Dashboard</a>
+
+{% if grouped_logs %}
+    {% for day, logs in grouped_logs.items() %}
+    <div class="card">
+        <h2>{{ day }}</h2>
+
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Time</th>
+                <th>Event</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Protocol</th>
+                <th>Action</th>
+                <th>Notes</th>
+            </tr>
+
+            {% for log in logs %}
+            <tr>
+                <td>{{ log["id"] }}</td>
+                <td>{{ log["timestamp"] }}</td>
+                <td>{{ log["event_type"] }}</td>
+                <td>{{ log["src_ip"] }}</td>
+                <td>{{ log["dst_ip"] }}</td>
+                <td>{{ log["protocol"] }}</td>
+
+                {% if log["action"] == "ALLOW" %}
+                    <td class="allow">{{ log["action"] }}</td>
+                {% elif log["action"] == "DENY" %}
+                    <td class="deny">{{ log["action"] }}</td>
+                {% else %}
+                    <td>{{ log["action"] }}</td>
+                {% endif %}
+
+                <td>{{ log["notes"] }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <h2>No Logs Found</h2>
+    </div>
+{% endif %}
+
+</body>
+</html>

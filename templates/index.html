@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SDN Firewall Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background: #f5f6fa;
+        }
+
+        h1, h2 {
+            color: #2f3640;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        input, select, button {
+            padding: 10px;
+            margin: 6px;
+        }
+
+        button {
+            background: #273c75;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #192a56;
+        }
+
+        .success-btn {
+            background: #2e7d32;
+        }
+
+        .danger-btn {
+            background: #c23616;
+        }
+
+        .info-btn {
+            background: #1565c0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background: #273c75;
+            color: white;
+        }
+
+        .hint {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .actions form {
+            display: inline-block;
+        }
+
+        .allow {
+            color: green;
+            font-weight: bold;
+        }
+
+        .deny {
+            color: red;
+            font-weight: bold;
+        }
+        
+    </style>
+</head>
+
+<body>
+
+<h1>SDN Firewall Dashboard</h1>
+
+<!-- Departments -->
+<div class="card hint">
+    <strong>Departments:</strong><br>
+    HR = {{ departments["HR"] }}<br>
+    IT = {{ departments["IT"] }}<br>
+    Finance = {{ departments["FINANCE"] }}
+</div>
+
+<!-- Add Rule -->
+<div class="card">
+    <h2>Add Rule</h2>
+
+    <form method="POST" action="/add_rule">
+
+        <input type="text" name="src_ip" placeholder="Source IP / Subnet" required>
+        <input type="text" name="dst_ip" placeholder="Destination IP / Subnet" required>
+
+        <select name="protocol">
+            <option value="ICMP">ICMP</option>
+            <option value="TCP">TCP</option>
+        </select>
+
+        <select name="action">
+            <option value="ALLOW">ALLOW</option>
+            <option value="DENY">DENY</option>
+        </select>
+
+        <input type="text" name="tp_port" placeholder="Port (optional)">
+        <input type="number" name="priority" placeholder="Priority" required>
+        <input type="text" name="description" placeholder="Description">
+
+        <button class="success-btn">Add Rule</button>
+    </form>
+</div>
+
+<!-- Actions -->
+<div class="card actions">
+    <h2>Actions</h2>
+
+    <form method="POST" action="/initialize_network">
+        <button class="info-btn">Initialize Network</button>
+    </form>
+
+    <form method="POST" action="/scenario1">
+        <button>Scenario 1 (Block HR → Finance)</button>
+    </form>
+
+    <form method="POST" action="/scenario2">
+        <button>Scenario 2 (Exception + Block)</button>
+    </form>
+
+    <form method="POST" action="/clear_flows">
+        <button class="danger-btn">Clear Flow Cache</button>
+    </form>
+
+    <form method="GET" action="/show_rules">
+        <button class="info-btn">Show Current Rules</button>
+    </form>
+
+    <form method="GET" action="/daily_report">
+        <button class="info-btn">Daily Logs Report</button>
+    </form>
+
+</div>
+
+<!-- Saved Rules -->
+<div class="card">
+    <h2>Saved Persistent Rules</h2>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Source</th>
+            <th>Destination</th>
+            <th>Protocol</th>
+            <th>Action</th>
+            <th>Priority</th>
+            <th>Port</th>
+            <th>Description</th>
+        </tr>
+
+        {% for rule in saved_rules %}
+        <tr>
+            <td>{{ rule["id"] }}</td>
+            <td>{{ rule["src_ip"] }}</td>
+            <td>{{ rule["dst_ip"] }}</td>
+            <td>{{ rule["protocol"] }}</td>
+
+            {% if rule["action"] == "ALLOW" %}
+                <td class="allow">{{ rule["action"] }}</td>
+            {% else %}
+                <td class="deny">{{ rule["action"] }}</td>
+            {% endif %}
+
+            <td>{{ rule["priority"] }}</td>
+            <td>{{ rule["tp_port"] or "-" }}</td>
+            <td>{{ rule["description"] or "-" }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+</div>
+
+<!-- Logs -->
+<div class="card">
+    <h2>Firewall Logs</h2>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Time</th>
+            <th>Event</th>
+            <th>Source</th>
+            <th>Destination</th>
+            <th>Protocol</th>
+            <th>Action</th>
+            <th>Notes</th>
+        </tr>
+
+        {% for log in events %}
+        <tr>
+            <td>{{ log["id"] }}</td>
+            <td>{{ log["timestamp"] }}</td>
+            <td>{{ log["event_type"] }}</td>
+            <td>{{ log["src_ip"] }}</td>
+            <td>{{ log["dst_ip"] }}</td>
+            <td>{{ log["protocol"] }}</td>
+
+            {% if log["action"] == "ALLOW" %}
+                <td class="allow">{{ log["action"] }}</td>
+            {% elif log["action"] == "DENY" %}
+                <td class="deny">{{ log["action"] }}</td>
+            {% else %}
+                <td>{{ log["action"] }}</td>
+            {% endif %}
+
+            <td>{{ log["notes"] }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+</div>
+<div class="card">
+
+    <h2>Security Alerts</h2>
+
+    {% if alerts %}
+
+<table>
+    <tr>
+        <th>Suspicious IP</th>
+        <th>Deny Count</th>
+    </tr>
+
+    {% for alert in alerts %}
+    <tr style="background-color:#ffcccc;">
+        <td>{{ alert["src_ip"] }}</td>
+        <td>{{ alert["deny_count"] }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% else %}
+
+<p>No suspicious activity detected.</p>
+
+{% endif %}
+
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Firewall Rules</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background: #f5f6fa;
+        }
+
+        h1, h2 {
+            color: #2f3640;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        pre {
+            background: #f1f2f6;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        a {
+            text-decoration: none;
+            color: white;
+            background: #273c75;
+            padding: 10px 14px;
+            border-radius: 6px;
+        }
+
+        a:hover {
+            background: #192a56;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Current Firewall Rules</h1>
+    <p><a href="/">Back to Dashboard</a></p>
+
+    {% if all_rules %}
+        {% for dpid, rules in all_rules.items() %}
+            <div class="card">
+                <h2>Switch {{ dpid }}</h2>
+                <pre>{{ rules | tojson(indent=2) }}</pre>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="card">
+            <h2>No Rules Found</h2>
+            <p>No firewall rules are currently available.</p>
+        </div>
+    {% endif %}
+
+</body>
+</html>
